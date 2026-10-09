@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 TS2VEC_DIR = REPO_ROOT.parent / "ts2vec"
 sys.path.insert(0, str(TS2VEC_DIR))
 
@@ -24,12 +23,21 @@ import random
 import warnings
 warnings.filterwarnings('ignore')
 
-import sys
-path = str(REPO_ROOT.parent)
-sys.path.append(path)
+import importlib.util
+_spec = importlib.util.spec_from_file_location("utils_no_typing", str(REPO_ROOT / "utils" / "utils_no_typing.py"))
+utils_no_typing = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(utils_no_typing)
 
-from enose.utils_no_typing import * #enose is a folder containing all project code frome anon github
-# no typing was needed since ts2vec requires python 3.8 but it seems to work fine with python 3.10 anyway
+FEATURES = utils_no_typing.FEATURES
+START = utils_no_typing.START
+END = utils_no_typing.END
+SAMPLE_RATE = utils_no_typing.SAMPLE_RATE
+get_data = utils_no_typing.get_data
+scale_patient = utils_no_typing.scale_patient
+featurize_data = utils_no_typing.featurize_data
+load_data_dict = utils_no_typing.load_data_dict
+load_metadata = utils_no_typing.load_metadata
+SOH_DIR = utils_no_typing.SOH_DIR
 
 def seed_everything(seed, workers: bool = False) -> int:
 
@@ -40,7 +48,7 @@ def seed_everything(seed, workers: bool = False) -> int:
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-dataset = pd.read_csv(str(DATA_DIR / "dataset_28_08_25.csv"))
+dataset = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
 dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
 mask = dataset.Patient_id.values!=1113
 dataset = dataset.iloc[mask]
@@ -48,8 +56,7 @@ n_samples = dataset.Patient_id.shape[0]
 
 classes = [0, 1, 2, 3, 4, 5, 6, 7]
 
-with open(str(DATA_DIR / "dataset_dict_28_08_25.json")) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(str(SOH_DIR / "S-OH_data_dict.json"))
 
 diagnosis_class = {'Z00': 0,
                 'E11': 1,

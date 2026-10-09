@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import torch
 import os
@@ -32,8 +31,8 @@ warnings.filterwarnings('ignore')
 from utils import *
 from utils.graph_utils import *
 
-DATASET_CSV = str(DATA_DIR / "dataset_30_01_26_weeks.csv")
-DATASET_JSON = str(DATA_DIR / "dataset_dict_30_01_26.json")
+DATASET_CSV = str(SOH_DIR / "metadata.csv")
+DATASET_JSON = str(SOH_DIR / "S-OH_data_dict.json")
 
 
 def _unwrap_to_numpy(x):
@@ -109,10 +108,9 @@ scale_pat = False
 
 n_splits = 5
 
-dataset = pd.read_csv(DATASET_CSV)
+dataset = load_metadata(DATASET_CSV)
 
-with open(DATASET_JSON) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(DATASET_JSON)
 
 n_samples = dataset.Patient_id.shape[0]
 print(f'Dataset has {n_samples} patients')

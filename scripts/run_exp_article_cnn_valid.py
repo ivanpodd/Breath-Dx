@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import os
 import random
@@ -34,6 +33,7 @@ from torchvision import transforms, models
 import json
 
 from utils.conv_models import *
+from utils import load_metadata, load_data_frame, SOH_DIR
 
 def seed_everything(seed, workers: bool = False) -> int:
 
@@ -52,7 +52,7 @@ if not os.path.exists("fold1"):
 if not os.path.exists("folds"):
     os.mkdir("folds")
 
-df = pd.read_csv(str(DATA_DIR / "dataset_28_08_25.csv"))
+df = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
 inverted_diagnosis_class = {0: 'Z00',
  1: 'E11',
  2: 'K29',
@@ -74,7 +74,7 @@ for i, v in zip(df.Patient_id.values, df.datetime.values):
     timestamp = dt_object.timestamp()
     pid2datetime[i] = int(timestamp)
 
-data = pd.read_json(str(DATA_DIR / "dataset_dict_28_08_25.json"))
+data = load_data_frame(str(SOH_DIR / "S-OH_data_dict.json"), patient_ids=df.Patient_id)
 
 live_channels = []
 for i, (patient_id, value) in enumerate(zip(data.columns, data.values[-1])):    
@@ -89,29 +89,9 @@ for i, (patient_id, value) in enumerate(zip(data.columns, data.values[-1])):
     #break
 union = set.intersection(*live_channels)
 
-datetime_series = pd.to_datetime(data.values[4])
-week_numbers = datetime_series.isocalendar().week.to_numpy()
-week_numbers = week_numbers-np.min(week_numbers)+1
-
 pid2meta = {}
-for patient_id, bd, gender, date, week_number in zip(data.columns, data.values[1], data.values[2], datetime_series, week_numbers):
-    #print (patient_id, bd, type(date), week_number)
-    parts = bd.split('/')
-    yearpart = parts[-1]
-    if int(yearpart)<20:
-        bd_new = '/'.join(parts[:2]+['20'+parts[2]])
-    else:
-        bd_new = '/'.join(parts[:2]+['19'+parts[2]])
-    date_from_string = pd.to_datetime(bd_new, format='%m/%d/%Y')
-    
-    # Make timestamp date timezone-naive (remove timezone info)
-    
-    timestamp_date_naive = date.tz_localize(None)
-
-    # Calculate age in years
-    age_in_years = int((timestamp_date_naive - date_from_string).days / 365.25)
-    
-    pid2meta[patient_id] = (gender, age_in_years, week_number)
+for patient_id, gender, age, week_number in zip(df.Patient_id.values, df.Patient_gender.values, df.Patient_age.values, df.Week.values):
+    pid2meta[patient_id] = (gender, int(age), int(week_number))
 
 mm_scale = True
 

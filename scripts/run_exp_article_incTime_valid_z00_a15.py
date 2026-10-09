@@ -1,9 +1,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import load_data_dict, load_metadata, SOH_DIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import json
 import random
@@ -20,10 +20,9 @@ from sktime.classification.deep_learning.inceptiontime import InceptionTimeClass
 
 import tensorflow as tf
 
-dataset = pd.read_csv(str(DATA_DIR / "dataset_30_01_26_weeks.csv"))
+dataset = load_metadata(str(SOH_DIR / "metadata.csv"))
 
-with open(str(DATA_DIR / "dataset_dict_30_01_26.json")) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(str(SOH_DIR / "S-OH_data_dict.json"))
 
 live_channels = set(['R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17', 'R2', 'R3', 'R5', 'R8'])
 

@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 import pandas as pd
@@ -214,6 +215,70 @@ def get_data_json(file: str) -> dict:
         patient_data = json.load(file_data)
 
     return patient_data
+
+SOH_DIR = Path(os.environ.get("SOH_DIR", Path(__file__).resolve().parent.parent.parent / "S-OH"))
+
+def load_data_dict(path = None, source = None):
+    """Load patient data as a dict keyed by str(patient_id).
+
+    Defaults to the S-OH combined dict (S-OH_data_dict.json). Set
+    SOH_SOURCE=individual (or pass source='individual') to assemble the same
+    dict from the per-patient files S-OH/data/<ICD>/patient_*.json. Falls back
+    to `path` when the S-OH files are not available.
+    """
+    source = source or os.environ.get("SOH_SOURCE", "combined")
+    combined = SOH_DIR / "S-OH_data_dict.json"
+    if source == "individual":
+        data_dir = SOH_DIR / "data"
+        if data_dir.is_dir():
+            data = {}
+            for root, _, files in os.walk(data_dir):
+                for name in files:
+                    if not name.endswith(".json") or name == "manifest.json":
+                        continue
+                    with open(os.path.join(root, name)) as infile:
+                        record = json.load(infile)
+                    if isinstance(record, dict) and "patient_id" in record:
+                        data[str(record["patient_id"])] = record
+            return data
+    elif combined.is_file():
+        with open(combined) as infile:
+            return json.load(infile)
+    if path is None:
+        raise FileNotFoundError(combined)
+    with open(path) as infile:
+        return json.load(infile)
+
+def load_data_frame(path = None, source = None, patient_ids = None):
+    """Load patient data with the same DataFrame orientation as pd.read_json."""
+    data = load_data_dict(path, source)
+    if patient_ids is not None:
+        keep = set(str(i) for i in patient_ids)
+        data = {k: v for k, v in data.items() if k in keep}
+    return pd.read_json(StringIO(json.dumps(data)))
+
+def load_metadata(path = None, eight_class = False):
+    """Load metadata, preferring S-OH/metadata.csv and falling back to `path`.
+
+    Adds the legacy lowercase aliases (week, datetime, Time, Comment) used by
+    the scripts. With eight_class=True, restricts to the original 8-class
+    subset (Week<=11 and D_class<=7).
+    """
+    meta_path = SOH_DIR / "metadata.csv"
+    if meta_path.is_file():
+        df = pd.read_csv(meta_path)
+        if "week" not in df and "Week" in df:
+            df["week"] = df["Week"]
+        if "datetime" not in df and "Datetime" in df:
+            df["datetime"] = df["Datetime"]
+        if "Time" not in df and "Datetime" in df:
+            df["Time"] = pd.to_datetime(df["Datetime"]).dt.strftime("%d/%m/%y %H:%M:%S")
+        if "Comment" not in df:
+            df["Comment"] = np.nan
+        if eight_class:
+            df = df[(df["Week"] <= 11) & (df["D_class"] <= 7)].reset_index(drop=True)
+        return df
+    return pd.read_csv(path)
 
 """def get_data(file, start = START, end = END, sample_rate = SAMPLE_RATE, features = FEATURES, trim = True):
     sensors = []

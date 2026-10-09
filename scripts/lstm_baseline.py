@@ -2,9 +2,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import load_data_dict, load_metadata, SOH_DIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import torch
 from torch.utils.data import Dataset, DataLoader, random_split
@@ -51,15 +51,14 @@ class NoseSample(Dataset):
         super().__init__()
         self.min_sample_length = 180
         self.important_id_list = ['R8', 'R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17']
-        with open(json_path, 'r') as file:
-            data = json.load(file)
+        data = load_data_dict(json_path)
         self.__read_labels__(label_path)
 
         self.channels_list = []
         self.id_list = []
         self.channel_id_list = []
 
-        dataset = pd.read_csv(DATA_DIR / "dataset_28_08_25.csv")
+        dataset = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
         dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
         diag_test_weeks = {i:j for i, j in zip(diagnosis_class.keys(), weeks)}
         split_index = dataset[dataset.Week.isin(list(diag_test_weeks.values())[condition])].Patient_id
@@ -88,7 +87,7 @@ class NoseSample(Dataset):
 
 
     def __read_labels__(self, label_path:str):
-        dataset = pd.read_csv(label_path)
+        dataset = load_metadata(label_path, eight_class=True)
         dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
         
         dataset['day'] = dataset.apply(lambda row: row['datetime'].timetuple().tm_yday - 169, axis = 1)
@@ -136,8 +135,8 @@ class MultiChannelLSTM(nn.Module):
 
 
 if __name__ == "__main__":
-   json_path = str(DATA_DIR / "dataset_dict_28_08_25.json")
-   label_path = str(DATA_DIR / "dataset_28_08_25.csv")
+   json_path = str(SOH_DIR / "S-OH_data_dict.json")
+   label_path = str(SOH_DIR / "metadata.csv")
    CONDITION = 7
    nose_dataset_train = NoseSample(json_path, label_path, CONDITION, train_weeks)
    train_ratio = 0.8

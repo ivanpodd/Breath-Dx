@@ -1,9 +1,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import load_data_dict, load_metadata, SOH_DIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import torch
 from torch.utils.data import Dataset, DataLoader, Subset
@@ -19,23 +19,22 @@ from copy import deepcopy
 import warnings
 warnings.filterwarnings('ignore')
 
-DATASET_CSV = str(DATA_DIR / "dataset_30_01_26_weeks.csv")
-DATASET_JSON = str(DATA_DIR / "dataset_dict_30_01_26.json")
+DATASET_CSV = str(SOH_DIR / "metadata.csv")
+DATASET_JSON = str(SOH_DIR / "S-OH_data_dict.json")
 
 class NoseSample(Dataset):
     def __init__(self, json_path: str, label_path: str, weeks: list, diagnoses: list = None):
         super().__init__()
         self.min_sample_length = 180
         self.important_id_list = ['R8', 'R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17']
-        with open(json_path, 'r') as file:
-            data = json.load(file)
+        data = load_data_dict(json_path)
         self.__read_labels__(label_path)
 
         self.channels_list = []
         self.id_list = []
         self.label_list = []
 
-        dataset = pd.read_csv(label_path)
+        dataset = load_metadata(label_path)
         diag_filter_weeks = dataset[dataset['week'].isin(weeks) & dataset['Diagnosis'].isin(diagnoses)] if diagnoses else dataset[dataset['week'].isin(weeks)]
         split_index = diag_filter_weeks.Patient_id
         split_index = split_index.to_numpy().tolist()
@@ -70,7 +69,7 @@ class NoseSample(Dataset):
                 self.label_list.append(label)
 
     def __read_labels__(self, label_path: str):
-        dataset = pd.read_csv(label_path)
+        dataset = load_metadata(label_path)
         dataset_sorted = dataset.sort_values(by='datetime')
         id_for_classes = dataset_sorted['Patient_id']
         classes_list = dataset_sorted['D_bin_class']

@@ -7,16 +7,54 @@ Repository for breath-based diagnosis experiments.
 This project requires the following tools and data:
 - Conda (Miniconda or Anaconda)
 - Git
-- A datasets folder containing the enose data files
+- The S-OH dataset, cloned/copied next to this repository
 
 The expected directory layout is:
 
 ```
 workdir/                       # Any parent directory
 ├── breath-dx/                 # This repository
-├── datasets/                  # Datasets folder (provided separately)
+├── S-OH/                      # S-OH dataset (see Data below)
 └── ts2vec/                    # Cloned TS2Vec repository (see TS2Vec Setup below)
 ```
+
+## Data
+
+The scripts read from the **S-OH** dataset, which must live in the same folder as
+`breath-dx/` (i.e. a sibling directory `../S-OH`). The location can be overridden
+with the `SOH_DIR` environment variable.
+
+Get the dataset by cloning the `ivanpodd/S-OH` repository from HuggingFace:
+
+```bash
+git clone https://huggingface.co/datasets/ivanpodd/S-OH
+```
+
+Two data sources are supported:
+
+| `SOH_SOURCE` | Source |
+|--------------|--------|
+| `combined` (default) | `S-OH/S-OH_data_dict.json` (single dict of all patients) |
+| `individual` | `S-OH/data/<ICD>/patient_<id>.json` (per-patient files) |
+
+Metadata is read from `S-OH/metadata.csv`.
+
+Set these when running, for example:
+
+```bash
+# per-patient JSONs instead of the combined dict
+SOH_SOURCE=individual python run_exp_article_catboost_valid_z00_a15.py
+
+# custom S-OH location
+SOH_DIR=/path/to/S-OH python run_exp_article_catboost_valid_z00_a15.py
+```
+
+Script families:
+- `run_exp_article_*_z00_a15*.py` use the full S-OH metadata (all classes, weeks 1–13).
+- `run_exp_article_*_valid.py` (without `z00_a15`) and `lstm_baseline.py` use the original
+  8-class subset (`Week <= 11` and `D_class <= 7`, 1027 patients) to reproduce the paper experiments.
+- `run_exp_article_cnn_valid.py` / `run_exp_article_resnet_valid.py` use the combined dict
+  restricted to that same 8-class subset.
 
 ## Environment Setup
 

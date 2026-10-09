@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import os
 import random
@@ -34,9 +33,10 @@ from torchvision import transforms, models
 import json
 
 from utils.conv_models import *
+from utils import load_metadata, load_data_frame, SOH_DIR
 
-DATASET_CSV = str(DATA_DIR / "dataset_30_01_26_weeks.csv")
-DATASET_JSON = str(DATA_DIR / "dataset_dict_30_01_26.json")
+DATASET_CSV = str(SOH_DIR / "metadata.csv")
+DATASET_JSON = str(SOH_DIR / "S-OH_data_dict.json")
 
 def seed_everything(seed, workers: bool = False) -> int:
     os.environ["PL_GLOBAL_SEED"] = str(seed)
@@ -49,7 +49,7 @@ def seed_everything(seed, workers: bool = False) -> int:
     os.environ["PL_SEED_WORKERS"] = f"{int(workers)}"
     print(f'seed is set to {seed}')
 
-df = pd.read_csv(DATASET_CSV)
+df = load_metadata(DATASET_CSV)
 
 pid2icd = {}
 for i, v in zip(df.Patient_id.values, df.Diagnosis.values):
@@ -59,7 +59,7 @@ pid2week = {}
 for i, w in zip(df.Patient_id.values, df['week'].values):
     pid2week[i] = int(w)
 
-data = pd.read_json(DATASET_JSON)
+data = load_data_frame(DATASET_JSON)
 
 live_channels = []
 for i, (patient_id, value) in enumerate(zip(data.columns, data.values[-1])):

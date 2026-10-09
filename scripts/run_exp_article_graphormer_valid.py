@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 from transformers.models.graphormer.collating_graphormer import GraphormerDataCollator, preprocess_item
 from transformers import GraphormerForGraphClassification, set_seed
@@ -68,14 +67,13 @@ test_weeks = [[9, 10, 11],
 diag_train_weeks = {i:j for i, j in zip(diagnosis_class.keys(), train_weeks)}
 diag_test_weeks = {i:j for i, j in zip(diagnosis_class.keys(), test_weeks)}
 
-dataset = pd.read_csv(str(DATA_DIR / "dataset_28_08_25.csv"))
+dataset = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
 dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
 
 n_samples = dataset.Patient_id.shape[0]
 print(f'Dataset has {n_samples} patients')
 
-with open(str(DATA_DIR / 'dataset_dict_28_08_25.json')) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(str(SOH_DIR / "S-OH_data_dict.json"))
 
 n_splits = 5
 

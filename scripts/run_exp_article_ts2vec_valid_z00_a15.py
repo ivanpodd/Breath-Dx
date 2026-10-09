@@ -3,13 +3,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import sys, os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 TS2VEC_DIR = REPO_ROOT.parent / "ts2vec"
 sys.path.insert(0, str(TS2VEC_DIR))
 
@@ -29,6 +27,9 @@ SAMPLE_RATE = utils_no_typing.SAMPLE_RATE
 get_data = utils_no_typing.get_data
 scale_patient = utils_no_typing.scale_patient
 featurize_data = utils_no_typing.featurize_data
+load_data_dict = utils_no_typing.load_data_dict
+load_metadata = utils_no_typing.load_metadata
+SOH_DIR = utils_no_typing.SOH_DIR
 
 import json
 import numpy as np
@@ -64,15 +65,14 @@ def calculate_all_metrics(Y_true, predictions):
     return [auc, bal_acc, f1, precision, recall, specificity]
 
 
-DATASET_CSV = str(DATA_DIR / "dataset_30_01_26_weeks.csv")
-DATASET_JSON = str(DATA_DIR / "dataset_dict_30_01_26.json")
+DATASET_CSV = str(SOH_DIR / "metadata.csv")
+DATASET_JSON = str(SOH_DIR / "S-OH_data_dict.json")
 
-dataset = pd.read_csv(DATASET_CSV)
+dataset = load_metadata(DATASET_CSV)
 n_samples = dataset.Patient_id.shape[0]
 print(f'Dataset has {n_samples} patients')
 
-with open(DATASET_JSON) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(DATASET_JSON)
 
 norm_sample = True
 scale_pat = False

@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import json
 import numpy as np
@@ -44,13 +43,12 @@ params_sets = [
      'scale_pat': False}
 ]
 
-dataset = pd.read_csv(str(DATA_DIR / "dataset_28_08_25.csv"))
+dataset = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
 dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
 
 classes = [0, 1, 2, 3, 4, 5, 6, 7]
 
-with open(str(DATA_DIR / 'dataset_dict_28_08_25.json')) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(str(SOH_DIR / "S-OH_data_dict.json"))
 
 diagnosis_class = {'Z00': 0,
                 'E11': 1,

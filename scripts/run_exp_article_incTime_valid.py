@@ -1,9 +1,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from utils import load_data_dict, load_metadata, SOH_DIR
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "datasets"
 
 import json
 import random
@@ -20,8 +20,7 @@ from sktime.datasets import load_basic_motions
 
 import tensorflow as tf
 
-with open(str(DATA_DIR / 'dataset_dict_28_08_25.json')) as infile:
-    data_save_dict = json.load(infile)
+data_save_dict = load_data_dict(str(SOH_DIR / "S-OH_data_dict.json"))
 
 live_channels = set(['R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17', 'R2', 'R3', 'R5', 'R8'])
 
@@ -43,7 +42,7 @@ random.seed(seed)
 np.random.seed(seed)
 tf.random.set_seed(seed)
 
-dataset = pd.read_csv(str(DATA_DIR / "dataset_28_08_25.csv"))
+dataset = load_metadata(str(SOH_DIR / "metadata.csv"), eight_class=True)
 dataset['datetime'] = pd.to_datetime(dataset['Time'], format='%d/%m/%y %H:%M:%S')
 mask = dataset.Patient_id.values!=1113
 dataset = dataset.iloc[mask]
